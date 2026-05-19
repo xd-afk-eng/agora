@@ -1,0 +1,26 @@
+/node_modules
+/.next
+/out
+/build
+*.tsbuildinfo
+.DS_Store
+*.pem
+.env
+.env.local
+.env*.local
+npm-debug.log*
+*.log
+.vercel
+next-env.d.ts
+
+# generated portraits (large binaries, bring your own) —
+# the site gracefully falls back to typographic avatars when absent
+/public/portraits/*
+!/public/portraits/.gitkeep
+!/public/portraits/README.md
+
+# internal working docs (not part of the open-source surface)
+HANDOFF.md
+
+# local tooling
+.claude/
