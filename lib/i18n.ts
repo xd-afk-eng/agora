@@ -55,6 +55,12 @@ type Dict = {
   chatSend: string;
   chatErrorPrefix: string;
   chatNoReply: string;
+  chatClear: string;
+  chatStartersLabel: string;
+  chatStarters: Record<
+    "finance" | "culture" | "education" | "politics" | "tech",
+    [string, string, string]
+  >;
   // 圆桌
   rtKicker: string;
   rtTitle: string;
@@ -125,6 +131,35 @@ const ZH: Dict = {
   chatSend: "发送",
   chatErrorPrefix: "出错了：",
   chatNoReply: "（未收到回复，请检查 .env.local 的 API Key 或账户余额）",
+  chatClear: "清空对话",
+  chatStartersLabel: "试着这样开场",
+  chatStarters: {
+    finance: [
+      "普通人最该避开的财务错误是什么？",
+      "怎么判断一个决定是不是在赌运气？",
+      "如果只能给我一条理财建议，会是什么？",
+    ],
+    culture: [
+      "怎样的人生算活得通透？",
+      "遇到挫折低谷，你会怎么自处？",
+      "什么样的东西值得一个人反复回味？",
+    ],
+    education: [
+      "年轻人最该尽早想明白的一件事是什么？",
+      "怎样才算真正学会一样东西？",
+      "怎么教一个人独立思考？",
+    ],
+    politics: [
+      "一个好的领导者最不能缺什么？",
+      "面对尖锐的分歧和对立，该怎么办？",
+      "权力最危险的地方在哪里？",
+    ],
+    tech: [
+      "怎么从第一性原理拆解一个难题？",
+      "判断一个想法值不值得做，你看什么？",
+      "一再失败时，你靠什么继续往前？",
+    ],
+  },
   rtKicker: "THE ROUNDTABLE",
   rtTitle: "圆桌论道",
   rtIntro:
@@ -207,6 +242,35 @@ const EN: Dict = {
   chatErrorPrefix: "Something went wrong: ",
   chatNoReply:
     "(No reply received — check the API key or account balance in .env.local)",
+  chatClear: "Clear chat",
+  chatStartersLabel: "Try opening with",
+  chatStarters: {
+    finance: [
+      "What financial mistake should ordinary people avoid most?",
+      "How do you tell if a decision is just gambling on luck?",
+      "If you could give me one money rule, what would it be?",
+    ],
+    culture: [
+      "What does it mean to live a clear-eyed life?",
+      "When you hit a low point, how do you steady yourself?",
+      "What kind of thing is worth returning to again and again?",
+    ],
+    education: [
+      "What's the one thing a young person should figure out early?",
+      "What does it mean to truly learn something?",
+      "How do you teach someone to think for themselves?",
+    ],
+    politics: [
+      "What can a good leader least afford to lack?",
+      "Faced with sharp division and conflict, what do you do?",
+      "Where does power become most dangerous?",
+    ],
+    tech: [
+      "How do you break a hard problem down from first principles?",
+      "How do you judge whether an idea is worth pursuing?",
+      "When you keep failing, what keeps you going?",
+    ],
+  },
   rtKicker: "THE ROUNDTABLE",
   rtTitle: "The Roundtable",
   rtIntro:

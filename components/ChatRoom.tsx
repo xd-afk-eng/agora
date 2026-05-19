@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { figureView, type Figure } from "@/data/roster";
 import { DOMAIN_META } from "@/lib/ui";
@@ -29,6 +29,40 @@ export default function ChatRoom({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const storeKey = `agora:chat:${figure.id}:${lang}`;
+
+  // 载入本地历史（按 人物+语言 隔离）；丢掉末尾未完成的空助手气泡。
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(storeKey);
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (Array.isArray(parsed)) {
+        const cleaned = parsed.filter(
+          (m: Msg, i: number) =>
+            !(
+              i === parsed.length - 1 &&
+              m.role === "assistant" &&
+              !m.content.trim()
+            ),
+        );
+        setMessages(cleaned);
+      } else {
+        setMessages([]);
+      }
+    } catch {
+      setMessages([]);
+    }
+  }, [storeKey]);
+
+  // 仅在非空时写入（空态不覆盖已存历史；清空走 removeItem，规避初始竞态）。
+  useEffect(() => {
+    if (messages.length === 0) return;
+    try {
+      window.localStorage.setItem(storeKey, JSON.stringify(messages));
+    } catch {
+      /* 配额/隐私模式：忽略 */
+    }
+  }, [messages, storeKey]);
 
   function scrollDown() {
     requestAnimationFrame(() => {
@@ -37,13 +71,23 @@ export default function ChatRoom({
     });
   }
 
-  async function send() {
-    const text = input.trim();
+  function clearChat() {
+    try {
+      window.localStorage.removeItem(storeKey);
+    } catch {
+      /* ignore */
+    }
+    setMessages([]);
+    setError(null);
+  }
+
+  async function send(forced?: string) {
+    const text = (forced ?? input).trim();
     if (!text || busy) return;
     setError(null);
     const next: Msg[] = [...messages, { role: "user", content: text }];
     setMessages([...next, { role: "assistant", content: "" }]);
-    setInput("");
+    if (!forced) setInput("");
     setBusy(true);
     scrollDown();
 
@@ -68,9 +112,9 @@ export default function ChatRoom({
         const lines = buf.split("\n");
         buf = lines.pop() || "";
         for (const line of lines) {
-          const s = line.trim();
-          if (!s.startsWith("data:")) continue;
-          const payload = s.slice(5).trim();
+          const sl = line.trim();
+          if (!sl.startsWith("data:")) continue;
+          const payload = sl.slice(5).trim();
           if (payload === "[DONE]") continue;
           try {
             const j = JSON.parse(payload);
@@ -117,6 +161,8 @@ export default function ChatRoom({
     messages[messages.length - 1].role === "assistant" &&
     messages[messages.length - 1].content === "";
 
+  const starters = s.chatStarters[figure.domain];
+
   return (
     <div className="flex h-[calc(100vh-8rem)] flex-col py-6">
       {/* 头部 */}
@@ -131,9 +177,7 @@ export default function ChatRoom({
           />
           <div>
             <div className="flex items-center gap-2">
-              <h1 className="font-serif text-2xl text-parchment">
-                {v.name}
-              </h1>
+              <h1 className="font-serif text-2xl text-parchment">{v.name}</h1>
               <span className="text-sm text-muted">{v.sub}</span>
             </div>
             <p className="mt-0.5 text-sm text-muted">
@@ -141,12 +185,22 @@ export default function ChatRoom({
             </p>
           </div>
         </div>
-        <Link
-          href={`/agents/${figure.id}`}
-          className="rounded-full border border-black/10 px-4 py-1.5 text-sm text-muted transition hover:text-parchment"
-        >
-          {s.chatDossier}
-        </Link>
+        <div className="flex items-center gap-2">
+          {messages.length > 0 && (
+            <button
+              onClick={clearChat}
+              className="rounded-full border border-black/10 px-4 py-1.5 text-sm text-muted transition hover:text-parchment"
+            >
+              {s.chatClear}
+            </button>
+          )}
+          <Link
+            href={`/agents/${figure.id}`}
+            className="rounded-full border border-black/10 px-4 py-1.5 text-sm text-muted transition hover:text-parchment"
+          >
+            {s.chatDossier}
+          </Link>
+        </div>
       </div>
 
       {/* 消息区 */}
@@ -162,12 +216,24 @@ export default function ChatRoom({
             <p className="mt-6 max-w-md font-serif text-xl leading-relaxed text-gold-lt">
               {lang === "en" ? `"${v.signature}"` : `「${v.signature}」`}
             </p>
-            <p className="mt-4 text-sm text-muted">
-              {s.chatEmptyHint(v.name)}
+            <p className="mt-4 text-sm text-muted">{s.chatEmptyHint(v.name)}</p>
+            <p className="mt-1 text-xs text-muted/60">{s.chatDisclaimer}</p>
+
+            <p className="mt-8 text-xs tracking-widest text-muted/70">
+              {s.chatStartersLabel}
             </p>
-            <p className="mt-1 text-xs text-muted/60">
-              {s.chatDisclaimer}
-            </p>
+            <div className="mt-3 flex max-w-xl flex-col gap-2">
+              {starters.map((q) => (
+                <button
+                  key={q}
+                  onClick={() => send(q)}
+                  disabled={busy}
+                  className="rounded-2xl border border-black/10 bg-haze/60 px-4 py-2.5 text-sm text-parchment/85 transition hover:border-gold/40 hover:text-parchment disabled:opacity-40"
+                >
+                  {q}
+                </button>
+              ))}
+            </div>
           </div>
         )}
 
@@ -175,9 +241,7 @@ export default function ChatRoom({
           m.role === "user" ? (
             <div key={i} className="flex justify-end">
               <div className="max-w-[78%] rounded-2xl rounded-br-sm bg-gold/15 px-4 py-3 text-[15px] leading-relaxed text-parchment">
-                <div className="prose-chat whitespace-pre-wrap">
-                  {m.content}
-                </div>
+                <div className="prose-chat whitespace-pre-wrap">{m.content}</div>
               </div>
             </div>
           ) : (
@@ -242,7 +306,7 @@ export default function ChatRoom({
           className="flex-1 resize-none rounded-2xl border border-black/10 bg-haze/70 px-4 py-3 text-parchment outline-none backdrop-blur-sm transition placeholder:text-muted/50 focus:border-gold/40"
         />
         <button
-          onClick={send}
+          onClick={() => send()}
           disabled={busy || !input.trim()}
           className="rounded-2xl bg-gold px-6 py-3.5 font-medium text-white transition hover:bg-gold-lt disabled:opacity-40"
         >
